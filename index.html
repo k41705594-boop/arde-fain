@@ -9,7 +9,7 @@
 <meta name="description" content="ARDE FAIN — игра для Android. Обратный отсчёт до выхода.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ARDE FAIN">
-<meta property="og:description" content="Игра для Android. Обратный отсчёт до выхода.">
+<meta property="og:description" content="Игра для Android-телефонов. Обратный отсчёт до выхода.">
 <meta property="og:image" content="https://k41705594-boop.github.io/arde-fain/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -42,6 +42,7 @@ button,a{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text
 
 /* слои мира: свет сквозь лёд → ледяные пики → иней → снег */
 .sky{position:fixed;inset:0;background:
+  radial-gradient(60% 22% at 50% 100%,#d9aa4a1f 0%,transparent 100%),
   radial-gradient(90% 55% at 50% 30%,#14396f 0%,#0b1f45 40%,transparent 75%),
   linear-gradient(#050d20,var(--abyss) 70%);}
 canvas.layer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
@@ -106,6 +107,13 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .dl svg{width:20px;height:20px;flex:none}
 .dl.open{border:1px solid #d9aa4acc;color:var(--abyss);background:linear-gradient(#f3d58b,#d9aa4a);box-shadow:inset 0 1px 0 #fff8}
 .apk p{font-size:15px;color:#6f8cb2}
+/* компьютер: скачивания нет, только переход на телефон */
+.pc{display:none;align-items:center;gap:18px;text-align:left;padding:14px 18px 14px 14px;border:1px solid #9fd3ff33;border-radius:6px;background:#0b1d3d99;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pc img{width:92px;height:92px;border-radius:3px;display:block}
+.pc b{display:block;font-size:17px;font-weight:800;margin-bottom:4px}
+.pc span{display:block;font-size:15px;color:var(--mute);max-width:30ch}
+.is-pc .pc{display:flex}.is-pc .dl,.is-pc #apknote{display:none}
 
 .mark{grid-row:8;font-size:13px;color:#6a84a8;padding-top:12px}
 .mark a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#6a84a866}
@@ -174,7 +182,11 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
       <span id="apktext">APK откроется</span>
     </button>
-    <p id="apknote">Файл для Android, в 00:00 по Москве</p>
+    <p id="apknote">Для Android-телефонов, в 00:00 по Москве</p>
+    <div class="pc">
+      <img src="qr.svg" alt="QR-код этой страницы" width="92" height="92">
+      <div><b>Игра для Android-телефона</b><span>Наведите камеру телефона на код. Скачать игру можно будет оттуда.</span></div>
+    </div>
     <button class="music m" type="button" aria-pressed="false">
       <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="ml">Включить музыку</span>
     </button>
@@ -192,6 +204,10 @@ const RELEASE = "2027-02-01T00:00:00+03:00";
 const APK_URL = "";
 
 const $ = id => document.getElementById(id);
+/* устройство: скачивание только на Android-телефоне */
+const UA = navigator.userAgent;
+const DEVICE = /Android/i.test(UA) ? "android" : /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios" : "pc";
+if(DEVICE === "pc") document.documentElement.classList.add("is-pc");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const T = new Date(RELEASE).getTime();
 const dateText = new Date(T).toLocaleDateString("ru-RU",{day:"numeric",month:"long",timeZone:"Europe/Moscow"});
@@ -214,12 +230,13 @@ let released = false;
 function release(){
   released = true;
   $("timer").hidden = true; $("when").textContent = "Игра вышла";
-  if(APK_URL){
+  if(APK_URL && DEVICE === "android"){
     const a = document.createElement("a");
     a.className = "dl open"; a.href = APK_URL; a.setAttribute("download", "");
     a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>Скачать APK';
     $("apk").replaceWith(a); $("apknote").textContent = "Файл для Android";
-  } else { $("apktext").textContent = "Файл скоро появится"; $("apknote").textContent = "Загляните через пару минут"; }
+  } else if(DEVICE === "android"){ $("apktext").textContent = "Файл скоро появится"; $("apknote").textContent = "Загляните через пару минут"; }
+  else if(DEVICE === "ios"){ $("apktext").textContent = "Игра вышла на Android"; }
 }
 function tick(){
   if(released) return;
@@ -239,8 +256,17 @@ function toast(text){
   const t = $("toast"); t.textContent = text; t.classList.add("on");
   clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2600);
 }
-document.querySelectorAll("[data-soon]").forEach(b => b.addEventListener("click", () => toast("Раздел «" + b.textContent + "» появится в полной версии сайта")));
-$("apk").addEventListener("click", () => { if(!released) toast("Скачивание откроется " + dateText + " в 00:00 по Москве"); });
+const SOON = {
+  "Игра": "Здесь будет описание игры и скриншоты. Добавим, когда пришлёте",
+  "Герои": "Раздел «Герои» появится в полной версии сайта",
+  "Новости": "Раздел «Новости» появится в полной версии сайта"
+};
+document.querySelectorAll("[data-soon]").forEach(b => b.addEventListener("click", () => toast(SOON[b.textContent])));
+if(DEVICE === "ios") $("apknote").textContent = "Игра только для Android, на iPhone не установится";
+$("apk").addEventListener("click", () => {
+  if(DEVICE === "ios") return toast("ARDE FAIN — игра для Android-телефонов");
+  if(!released) toast("Скачивание откроется " + dateText + " в 00:00 по Москве");
+});
 
 /* ---------- общий генератор случайных чисел с зерном ---------- */
 const rng = s => () => (s = (s*16807) % 2147483647) / 2147483647;
