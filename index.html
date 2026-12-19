@@ -47,7 +47,11 @@ img{display:block;max-width:100%}
   radial-gradient(70% 40% at 50% 108%,#d9aa4a1c,transparent 70%),
   linear-gradient(180deg,#02050f 0%,#061230 45%,#0b2150 78%,#071634 100%)}
 #aurora{position:fixed;left:0;top:0;width:100%;height:72%;filter:blur(5px) saturate(1.25);opacity:.9;mix-blend-mode:screen;pointer-events:none}
-#peaks{position:fixed;left:0;right:0;bottom:0;width:100%;height:44%;pointer-events:none}
+/* замёрзшее озеро: горизонт и отражение сияния во льду */
+.lake{position:fixed;left:0;right:0;bottom:0;height:24%;pointer-events:none;overflow:hidden;
+  background:linear-gradient(180deg,transparent 0%,#071634cc 30%,#030816 100%);
+  -webkit-mask:linear-gradient(transparent,#000 35%);mask:linear-gradient(transparent,#000 35%)}
+#mirror{position:absolute;left:0;top:0;width:100%;height:100%;filter:blur(8px);opacity:.5}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 
 /* ===== каркас: шапка, сцена-вкладка, низ ===== */
@@ -78,7 +82,7 @@ img{display:block;max-width:100%}
 .panel.on{opacity:1;visibility:visible;transform:none;transition:opacity .35s ease .05s,transform .45s cubic-bezier(.2,.8,.2,1) .05s,visibility 0s}
 
 /* ===== главная ===== */
-.logo{width:min(92vw,520px,58vh);aspect-ratio:542/397;filter:drop-shadow(0 24px 50px #000d)}
+.logo{width:min(92vw,520px,52vh);aspect-ratio:542/397;filter:drop-shadow(0 24px 50px #000d)}
 .logo img{width:100%;height:100%;object-fit:contain}
 .first .logo{animation:rise 1s cubic-bezier(.2,.8,.2,1) both}
 .when{margin-top:clamp(4px,1.4vh,14px);font-size:clamp(15px,1.5vw,17px);font-weight:600;color:#b4c9e4}
@@ -91,6 +95,10 @@ img{display:block;max-width:100%}
 @keyframes hit{from{color:#fff;text-shadow:0 3px 0 #2a5fa8,0 6px 0 #173a73,0 0 26px #d6efff,0 0 60px #9fd3ff99}}
 .u small{font-size:clamp(13px,1.2vw,15px);font-weight:600;color:var(--mute);margin-top:8px}
 
+.soon{display:inline-flex;align-items:center;gap:10px;margin-top:clamp(16px,3vh,30px);padding:12px 20px;border-radius:999px;
+  background:#06122b99;border:1px solid #9fd3ff26;color:#b4c9e4;font-size:15px;font-weight:600;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.soon svg{width:17px;height:17px;color:var(--crown);flex:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:0 30px;border-radius:999px;
   font-weight:800;font-size:18px;line-height:1;white-space:nowrap;margin-top:clamp(18px,3.4vh,34px)}
 .btn svg{width:20px;height:20px;flex:none}
@@ -221,7 +229,7 @@ dialog p{color:var(--mute);font-size:14px}
 <body>
 <div class="sky"></div>
 <canvas id="aurora" aria-hidden="true"></canvas>
-<canvas id="peaks" aria-hidden="true"></canvas>
+<div class="lake" aria-hidden="true"><canvas id="mirror"></canvas></div>
 <canvas id="snow" aria-hidden="true"></canvas>
 
 <div class="app">
@@ -252,7 +260,7 @@ dialog p{color:var(--mute);font-size:14px}
         <span class="sep" aria-hidden="true">:</span>
         <div class="u"><span class="n" id="s">00</span><small id="sl">секунд</small></div>
       </div>
-      <a class="btn gold" href="#game" data-go="game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>Скачать игру</a>
+      <p class="soon" id="soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg><span id="soontext">Скачать можно будет 1 февраля</span></p>
     </section>
 
     <section class="panel" id="p-game" role="tabpanel" hidden>
@@ -357,6 +365,8 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const T = new Date(RELEASE).getTime();
 const dateText = new Date(T).toLocaleDateString("ru-RU",{day:"numeric",month:"long",timeZone:"Europe/Moscow"});
 $("apktext").textContent = "APK откроется " + dateText;
+$("soontext").textContent = DEVICE === "pc" ? "Скачать можно будет " + dateText + " с Android-телефона"
+  : DEVICE === "ios" ? "Выйдет " + dateText + " на Android" : "Скачать можно будет " + dateText;
 $("fdate").textContent = new Date(T).toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric",timeZone:"Europe/Moscow"}).replace(" г.","");
 $("today").textContent = new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
 
@@ -376,7 +386,6 @@ function show(name, push){
   if(push) history.replaceState(null, "", name === "home" ? location.pathname : "#" + name);
 }
 tabs.forEach(t => t.addEventListener("click", () => show(t.dataset.tab, true)));
-document.querySelectorAll("[data-go]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); show(a.dataset.go, true); }));
 addEventListener("hashchange", () => show(location.hash.slice(1)));
 if(location.hash) show(location.hash.slice(1));
 
@@ -397,6 +406,9 @@ let released = false;
 function release(){
   released = true;
   $("timer").hidden = true; $("when").textContent = "Игра вышла";
+  const sn = $("soon");
+  if(DEVICE === "android" && APK_URL){ sn.outerHTML = '<a class="btn gold" href="#game" data-go="game">Скачать игру</a>'; document.querySelector("[data-go]").addEventListener("click", e => { e.preventDefault(); show("game", true); }); }
+  else sn.hidden = true;
   if(APK_URL && DEVICE === "android"){
     const a = document.createElement("a");
     a.className = "btn gold"; a.style.marginTop = "auto"; a.href = APK_URL; a.setAttribute("download", "");
@@ -467,34 +479,18 @@ const aurora = (function(){
   return { size, draw };
 })();
 
-function peaks(){
-  const c = $("peaks"), W = c.clientWidth, H = c.clientHeight, x = fit(c, W, H), r = rng(5);
-  const layers = [
-    {h:.78, step:[70,160], fill:["#123a78","#0a1d44"], edge:"#a9d8ff40"},
-    {h:.56, step:[45,120], fill:["#0c2856","#06132e"], edge:"#cfeaff3a"},
-    {h:.32, step:[30,80],  fill:["#071834","#030816"], edge:"#e3f3ff30"},
-  ];
-  const scale = Math.min(1, W/900)*.55 + .45;
-  for(const L of layers){
-    const base = H, top = H*(1 - L.h*scale);
-    const g = x.createLinearGradient(0, top, 0, base);
-    g.addColorStop(0, L.fill[0]); g.addColorStop(1, L.fill[1]);
-    const pts = [[-20, base]]; let px = -20;
-    while(px < W + 40){
-      const w = L.step[0] + r()*(L.step[1]-L.step[0]), tall = r() < .18 ? 1.5 : 1;
-      pts.push([px + w*(.35 + r()*.3), top + (base-top)*(.15 + r()*.55)/tall]);
-      px += w; pts.push([px, top + (base-top)*(.55 + r()*.3)]);
-    }
-    pts.push([W+40, base]);
-    x.fillStyle = g; x.beginPath(); pts.forEach(([a,b],i)=> i ? x.lineTo(a,b) : x.moveTo(a,b)); x.closePath(); x.fill();
-    x.strokeStyle = L.edge; x.lineWidth = 1;
-    for(let i = 1; i < pts.length-1; i += 2){
-      const [a,b] = pts[i];
-      x.beginPath(); x.moveTo(pts[i-1][0], pts[i-1][1]); x.lineTo(a,b); x.stroke();
-      x.globalAlpha = .6; x.beginPath(); x.moveTo(a,b); x.lineTo(a + (r()-.5)*20, b + (base-b)*.6); x.stroke(); x.globalAlpha = 1;
-    }
+/* отражение сияния в озере */
+const mirror = (function(){
+  const c = $("mirror"); let x, W, H;
+  function size(){ W = c.clientWidth; H = c.clientHeight; x = fit(c, W, H, .5); }
+  function draw(){
+    const src = $("aurora"); x.clearRect(0,0,W,H);
+    x.save(); x.translate(0, H*.0); x.scale(1, -1);
+    x.drawImage(src, 0, src.height*.25, src.width, src.height*.75, 0, -H*1.6, W, H*1.6);
+    x.restore();
   }
-}
+  return { size, draw };
+})();
 
 const snow = (function(){
   const c = $("snow"); let x, W, H, F = [];
@@ -515,13 +511,13 @@ const snow = (function(){
   return { build, draw };
 })();
 
-aurora.size(); peaks(); snow.build();
-if(still){ aurora.draw(0); snow.draw(false); }
-else { let lastA = 0; const loop = t => { if(t - lastA > 50){ aurora.draw(t); lastA = t; } snow.draw(true); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+aurora.size(); mirror.size(); snow.build();
+if(still){ aurora.draw(0); mirror.draw(); snow.draw(false); }
+else { let lastA = 0; const loop = t => { if(t - lastA > 50){ aurora.draw(t); mirror.draw(); lastA = t; } snow.draw(true); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
 let rt, lw = innerWidth;
 addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => {
   if(innerWidth === lw && matchMedia("(pointer:coarse)").matches) return;
-  lw = innerWidth; aurora.size(); peaks(); snow.build(); if(still){ aurora.draw(0); snow.draw(false); }
+  lw = innerWidth; aurora.size(); mirror.size(); snow.build(); if(still){ aurora.draw(0); snow.draw(false); }
 }, 150); });
 
 /* ---------- музыка: демо-мелодии собираются прямо в браузере ---------- */
