@@ -342,10 +342,8 @@ dialog p{color:var(--mute);font-size:14px}
   <button type="button" id="next" aria-label="Следующая мелодия"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
 </div>
 
-<div class="gate" id="gate" role="button" tabindex="0" aria-label="Войти на сайт, включится музыка">
+<div class="gate" id="gate" aria-hidden="true">
   <canvas id="frost" aria-hidden="true"></canvas>
-  <p id="gtext">Коснитесь льда, чтобы войти</p>
-  <small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg> со звуком</small>
 </div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
@@ -648,7 +646,7 @@ const music = (function(){
         o.connect(g); g.connect(ac.destination); o.start(tk); o.stop(tk + .35); } },
     ding(){ if(!ac) init(); ac.resume(); const v = ac.createGain(); v.gain.value = 4; v.connect(ac.destination); bell(ac.currentTime + .01, v); },
     go(i){ cur = (i + TRACKS.length) % TRACKS.length; ci = 0; if(playing){ const now = ac.currentTime; start = now; nextChord = now + .05; nextBell = now + .6; } ui(); },
-    get playing(){ return playing; }, get cur(){ return cur; }
+    get playing(){ return playing; }, get state(){ return ac ? ac.state : "none"; }, get cur(){ return cur; }
   };
   return api;
 })();
@@ -671,7 +669,6 @@ document.addEventListener("visibilitychange", () => { if(document.hidden && musi
 /* ---------- ледяной вход: иней по краям, касание — лёд разлетается, играет музыка ---------- */
 const gate = (function(){
   const g = $("gate"), fc = $("frost");
-  if(DEVICE === "pc") $("gtext").textContent = "Нажмите на лёд, чтобы войти";
   let fx2;
   function frost(){
     const W = innerWidth, H = innerHeight, x = fit(fc, W, H), R = rng(7); fx2 = x;
@@ -733,7 +730,14 @@ const gate = (function(){
   function open(cx, cy){
     if(g.classList.contains("gone")) return;
     music.crack(); music.on();
-    if(navigator.vibrate) navigator.vibrate(30);
+    /* без касания браузер может не дать звук: тогда музыка включится от первого касания */
+    setTimeout(() => {
+      if(music.state === "running") return;
+      music.off();
+      const wake = () => { ["pointerdown","keydown","touchend"].forEach(t => removeEventListener(t, wake, true)); if(!music.playing) music.on(); };
+      ["pointerdown","keydown","touchend"].forEach(t => addEventListener(t, wake, true));
+    }, 300);
+    if(navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(30);
     document.documentElement.classList.remove("locked"); document.body.classList.add("entered");
     if(location.hash) setTimeout(() => go(location.hash.slice(1)), 50);
     if(still){ g.classList.add("gone"); setTimeout(() => g.remove(), 600); return; }
@@ -769,7 +773,7 @@ const gate = (function(){
   g.addEventListener("pointerdown", e => wipe(e.clientX, e.clientY));
   g.addEventListener("pointerup", e => open(e.clientX, e.clientY));
   g.addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); open(innerWidth/2, innerHeight/2); } });
-  g.focus({preventScroll:true});
+  setTimeout(() => open(innerWidth/2, innerHeight*.42), still ? 300 : 900);
   return { frost };
 })();
 </script>
