@@ -653,8 +653,8 @@ const music = (function(){
 if(DEVICE === "ios"){ $("apknote").textContent = "Игра только для Android, на iPhone не установится"; lastD = -2; }
 let hinted = false;
 $("mus").addEventListener("click", () => {
-  if(music.playing) return music.off();
-  music.on();
+  if(music.playing && music.state === "running") return music.off();
+  music.on(); $("toast").classList.remove("on");
   if(!hinted && DEVICE === "ios"){ hinted = true; toast("Не слышно? Выключите беззвучный режим"); }
 });
 $("next").addEventListener("click", () => music.go(music.cur + 1));
@@ -734,8 +734,16 @@ const gate = (function(){
     setTimeout(() => {
       if(music.state === "running") return;
       music.off();
-      const wake = () => { ["pointerdown","keydown","touchend"].forEach(t => removeEventListener(t, wake, true)); if(!music.playing) music.on(); };
-      ["pointerdown","keydown","touchend"].forEach(t => addEventListener(t, wake, true));
+      const EV = ["pointerdown","pointerup","touchend","click","keydown"];
+      const t = $("toast"); t.textContent = "Коснитесь экрана — заиграет музыка"; t.classList.add("on");
+      const done = () => { EV.forEach(e => removeEventListener(e, wake, true)); t.classList.remove("on"); };
+      const wake = e => {
+        if(music.state === "running" && music.playing) return done();
+        if(e.target.closest && e.target.closest("#mus")) return;
+        music.on();
+        setTimeout(() => { if(music.state === "running") done(); else music.off(); }, 120);
+      };
+      EV.forEach(e => addEventListener(e, wake, true));
     }, 300);
     if(navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(30);
     document.documentElement.classList.remove("locked"); document.body.classList.add("entered");
